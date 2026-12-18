@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measles contact call tool (draft)</title>
+<meta name="claude:search" content="A draft, not-for-use prototype of a point-and-click measles contact call tool for health department investigators. The caller enters exposure dates and answers yes/no and choice questions one at a time with skip logic, and the page shows the immunity category, PEP window, quarantine end dates, work restrictions and follow-up steps. Deep blue and light blue design with colour-coded result status. Nothing entered is saved.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1526);--ink:light-dark(#14213a,#e6edf7);--mute:light-dark(#55627a,#9fb0c8);
+--her:#002D72;--spi:#68ACE5;--mid:#1E5DA8;--line:light-dark(#d5e1ef,#24385a);--soft:light-dark(#EAF2FA,#122544);
+--card:light-dark(#ffffff,#0f1d33);
+--nc:light-dark(#E2F0D9,#1d3a22);--qpep:light-dark(#EFE3D3,#3d3021);--qh:light-dark(#FADBD8,#45211f);--wait:light-dark(#FFF2CC,#3f3614);--hr:#7030A0;
+--nck:light-dark(#3c7a2a,#8fd27a);--qpepk:light-dark(#8a5a1f,#e0b77f);--qhk:light-dark(#b0322a,#ff9a90);--waitk:light-dark(#8a6a00,#f2d36b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Source Sans 3","Calibri","Segoe UI",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Source Serif 4","Cambria",Georgia,serif;margin:0;line-height:1.1}
+.draft{background:#ffe9a8;color:#3a2a00;padding:10px max(4vw,16px);font-size:15px;font-weight:600;border-bottom:1px solid #e2c25a}
+header{background:var(--her);color:#fff;padding:22px max(4vw,16px) 20px}
+header h1{font-size:clamp(28px,4vw,42px);color:#fff}
+header p{margin:6px 0 0;color:#cfe2f6;max-width:70ch}
+main{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 40px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:860px){main{grid-template-columns:minmax(0,1fr)}}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.bar h2{font-size:22px;color:light-dark(var(--her),#cfe2f6)}
+button{font:inherit;cursor:pointer}
+.btn{min-height:44px;padding:8px 16px;border-radius:8px;border:1.5px solid var(--mid);background:transparent;color:light-dark(var(--her),#cfe2f6);font-weight:600}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--her);color:#fff;border-color:var(--her)}
+:focus-visible{outline:3px solid var(--spi);outline-offset:2px}
+.dates{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;background:var(--soft);padding:14px;border-radius:10px;margin-bottom:16px}
+@media(max-width:520px){.dates{grid-template-columns:minmax(0,1fr)}}
+.dates label{font-size:14px;font-weight:600;display:block}
+.dates small{display:block;color:var(--mute);font-weight:400;font-size:13px}
+input[type=date]{width:100%;min-height:44px;font:inherit;font-size:16px;padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:var(--card);color:var(--ink);margin-top:4px}
+ol.qs{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.q{border:1.5px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.q.next{border-color:var(--spi);box-shadow:0 0 0 3px light-dark(#d7e9f9,#183459)}
+.q .lab{display:flex;gap:10px;align-items:baseline;font-weight:600}
+.q .n{flex:none;width:26px;height:26px;border-radius:50%;background:var(--her);color:#fff;display:grid;place-items:center;font-size:13px}
+.q.done .n{background:var(--spi);color:#00224f}
+.q .hint{font-size:14px;color:var(--mute);margin:2px 0 0 36px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0 36px}
+.opt{min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);text-align:left}
+.opt:hover{border-color:var(--spi)}
+.opt[aria-pressed=true]{background:var(--her);border-color:var(--her);color:#fff;font-weight:600}
+@media(max-width:520px){.opts{margin-left:0}.q .hint{margin-left:0}}
+.res{position:sticky;top:14px;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:var(--card)}
+@media(max-width:860px){.res{position:static}}
+.res .top{background:var(--her);color:#fff;padding:14px 16px}
+.res .top .k{font-size:13px;color:#cfe2f6}
+.res .top .cat{font-family:"Source Serif 4",Cambria,serif;font-size:22px;font-weight:700;margin-top:2px}
+.res .top.hr{background:var(--hr)}
+.days{font-size:15px;margin-top:6px;color:#e3eefa}
+.status{padding:14px 16px;font-size:18px;font-weight:700;border-bottom:1px solid var(--line)}
+.status[data-s=NC]{background:var(--nc);color:var(--nck)}.status[data-s=QPEP]{background:var(--qpep);color:var(--qpepk)}
+.status[data-s=QH]{background:var(--qh);color:var(--qhk)}.status[data-s=WAIT],.status[data-s=CASE]{background:var(--wait);color:var(--waitk)}
+.status .todo{display:block;margin-top:6px;font-size:17px;font-weight:600;color:var(--ink)}
+dl{margin:0;padding:6px 16px 14px}
+dt{font-size:13px;font-weight:700;color:light-dark(var(--mid),var(--spi));margin-top:12px}
+dd{margin:2px 0 0;white-space:pre-line}
+dd.nyc{background:light-dark(#fffbe6,#2d2810);padding:8px 10px;border-radius:6px}
+.end{margin:0 16px 16px;padding:12px;background:var(--soft);border-radius:8px;font-weight:600;color:light-dark(var(--her),#cfe2f6)}
+.wait{padding:18px 16px;color:var(--mute)}
+.copy{margin:0 16px 16px}
+.err{color:var(--qhk);font-weight:600}
+section.notes{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px) 40px}
+section.notes details{border-top:1px solid var(--line);padding:12px 0}
+section.notes summary{font-family:"Source Serif 4",Cambria,serif;font-size:19px;font-weight:700;cursor:pointer;color:light-dark(var(--her),#cfe2f6);min-height:32px}
+section.notes li{margin:6px 0;max-width:90ch}
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px;font-size:14px}
+.legend span{padding:4px 10px;border-radius:6px}
+.badge{display:inline-block;vertical-align:middle;font:700 15px/1 "Source Sans 3",Calibri,sans-serif;background:#ffe9a8;color:#3a2a00;padding:6px 10px;border-radius:6px;margin-left:8px}
+.dnote{background:#ffe9a8;color:#3a2a00;font-size:14px;font-weight:700;padding:6px 16px}
+.draft{font-size:16px;line-height:1.45}
+footer{background:var(--her);color:#cfe2f6;padding:16px max(4vw,16px);font-size:14px}
+</style>
+</head>
+<body>
+<div class="draft" role="note"><strong>DRAFT PROTOTYPE: FOR TESTING ONLY.</strong> This is not official guidance and must not be used to make decisions about real contacts. The logic is still under review and may change. Do not enter names or any identifying information. Nothing you enter is saved or sent anywhere.</div>
+<header>
+<h1>Measles contact call tool <span class="badge">Draft</span></h1>
+<p>CORI, Johns Hopkins Center for Health Security. Draft point-and-click version of a measles contact decision flowchart, shared for testing and feedback. Answer one question at a time; the guidance builds on the right.</p>
+</header>
+<main>
+<div>
+<div class="bar"><h2>Contact questions</h2><button class="btn" id="reset" type="button">New contact</button></div>
+<div class="dates">
+<div><label for="dCall">Date of call<small>Blank means today</small></label><input type="date" id="dCall"></div>
+<div><label for="dFirst">First exposure<small>Required</small></label><input type="date" id="dFirst"></div>
+<div><label for="dLast">Last exposure<small>Blank means same as first</small></label><input type="date" id="dLast"></div>
+</div>
+<ol class="qs" id="qs"></ol>
+</div>
+<aside class="res" id="res" aria-live="polite"></aside>
+</main>
+<section class="notes">
+<details open>
+<summary>About this draft</summary>
+<ul>
+<li>This page is an early test version built to try out the format and question flow. It is not official public health guidance and has not been approved for use.</li>
+<li>Do not use it to advise real contacts. Follow your health department's current protocols and supervisor direction.</li>
+<li>Wording, categories and timelines are still being reviewed and may change between versions. Items marked "Pending input" are known open questions.</li>
+<li>Privacy: the page runs entirely in your browser. It does not save, store or send anything you enter, and closing or refreshing the page clears it. Do not enter names or other identifying information.</li>
+<li>Feedback: send comments to the CORI project team.</li>
+</ul>
+</details>
+<details>
+<summary>How the tool reads the flowchart</summary>
+<ul>
+<li>Screening runs in the flowchart's order: rash or fever (stops the call), pregnant (Cat 8, stops), weakened immune system (Cat 9, stops), shelter or congregate facility (flag, then continue).</li>
+<li>The tool assigns the category from age, born before 1957, and documented immunity: 2+ MMR, IgG+ or born before 1957 = Cat 1; under 6 months = Cat 2; 1 MMR and over 6 months = Cat 5; 6 to 11 months otherwise = Cat 3; IgG− or known unvaccinated, age 1+ = Cat 4; age 1 to 18 unknown = Cat 6; over 18 unknown = Cat 7.</li>
+<li>Days = date of call minus date of first exposure, in whole days. 3 days or fewer = MMR window; 4 to 6 days = IG window; more than 6 days = past the PEP window. Quarantine end dates count 21 or 28 days from the last exposure. Off-work dates run from day 5 after first exposure through day 21 after last exposure.</li>
+<li>The PEP question appears only where the guidance depends on whether MMR or IG is given. A Cat 7 adult within 3 days who refuses MMR moves to the "more than 3 days or no MMR" result, as the flowchart does.</li>
+</ul>
+<div class="legend"><span style="background:var(--nc)">No quarantine</span><span style="background:var(--qpep)">Quarantine only if PEP refused</span><span style="background:var(--qh)">Quarantine at home</span><span style="background:var(--wait)">Wait for titers or follow-up</span><span style="background:var(--hr);color:#fff">High-risk category (Cat 8, Cat 9)</span></div>
+</details>
+<details>
+<summary>Choices made where the flowchart is silent (to be confirmed)</summary>
+<ul>
+<li>Cat 5, more than 3 days, under age 4: the flowchart only says "age 4+ get 2nd MMR". The tool says no action now and no quarantine.</li>
+<li>Pregnant contacts with no documented doses (known unvaccinated or unknown) both go to "Unknown: STAT titers".</li>
+<li>Healthcare worker and daycare staff questions are asked only where the flowchart uses them (healthcare worker in Cat 4, 6 and 7; daycare staff in Cat 7). The source script also has rules for 1-dose healthcare and childcare staff that the flowchart does not show.</li>
+<li>The flowchart stops after pregnant and immunocompromised, so the tool does not ask about shelter, household or work for those contacts.</li>
+</ul>
+</details>
+<details>
+<summary>Open questions</summary>
+<ul>
+<li>Q1: is no action really needed in order for this group to not quarantine? (Cat 5, 3 days or fewer)</li>
+<li>Q2: group or congregate settings (daycare, school, nursing home, jail): avoid them, or stay home and quarantine? (Cat 7, not household)</li>
+<li>Q3: household contacts: stay home, or quarantine apart from the case? (Cat 7, household)</li>
+<li>★ Cat 5 and Cat 7 procedures may vary by jurisdiction. The tool shows these flags under "Pending input".</li>
+</ul>
+</details>
+</section>
+<footer><strong>Draft prototype for testing only. Not official guidance.</strong> Same logic as the draft Measles Contact Call Tool v1 (Excel). Summarizes a contact call script; use the script for exact wording. IG = immune globulin; PEP = post-exposure prophylaxis; IgG = measles antibody titer. Only documented doses or titers count.</footer>
+
+<script>
+{
+// ---------- Guidance text (edit wording here; keep the IDs) ----------
+// id: [text, status code, quarantine rule, open question, varies by jurisdiction]
+const G = {
+ STOP_CASE:["Possible case: stop the script. Record symptoms (cough, runny nose, red eyes, max temp). Providers: call the health department. Health department staff: tell supervisor; follow up for rash.","CASE","CASE"],
+ C1_ANY:["Any time: no PEP, no quarantine.","NC","NONE"],
+ C2_LE6:["≤6 days: IG urgently; home 28 days if PEP completed; home 21 days after last exposure if PEP not completed.","QH","PEP_IG"],
+ C2_GT6:[">6 days: home 21 days after last exposure.","QH","H21"],
+ C3_LE3:["≤3 days: MMR today; no quarantine if MMR provided; quarantine for 21 days if MMR refused.","QPEP","PEP_MMR"],
+ C3_4TO6:["4–6 days: IG urgently; home 28 days; home for 21 days if IG refused.","QH","PEP_IG"],
+ C3_GT6:[">6 days: home 21 days.","QH","H21"],
+ C46_LE3:["≤3 days: MMR today; no quarantine if MMR provided; quarantine for 21 days if MMR refused.","QPEP","PEP_MMR"],
+ C46_GT3:[">3 days: home 21 days.","QH","H21"],
+ C5_LE3_INF:["≤3 days, age 6–11 months: no action needed. No quarantine.","NC","NONE","Q1",1],
+ C5_LE3:["≤3 days, age 12 months+: get 2nd MMR now (don’t vaccinate again at 4). No quarantine.","NC","NONE","Q1",1],
+ C5_GT3_INF:[">3 days: the 2nd MMR is for age 4+ (needed for school), so no action now at this age. No quarantine.","NC","NONE","",1],
+ C5_GT3_CHILD:[">3 days: if age 4+, get 2nd MMR (needed for school). No quarantine either way.","NC","NONE","",1],
+ C5_GT3_ADULT:[">3 days: get 2nd MMR. No quarantine either way.","NC","NONE","",1],
+ C7_HH_HCW_LE3:["Household contact, healthcare worker, ≤3 days: titers, then MMR.","WAIT","TITER_THEN","",1],
+ C7_HH_HCW_GT3:["Household contact, healthcare worker, >3 days: titers; home until result.","WAIT","TITER_HOME","",1],
+ C7_HH_LE3:["Household contact, ≤3 days: MMR; no quarantine if given.","NC","NONE","Q3",1],
+ C7_HH_GT3:["Household contact, >3 days or no MMR: titers; home until result.","WAIT","TITER_HOME","Q3",1],
+ C7_NHH_HCW_LE3:["Healthcare worker, ≤3 days: titers, then MMR.","WAIT","TITER_THEN","",1],
+ C7_NHH_HCW_GT3:["Healthcare worker, >3 days: titers; off work until result.","WAIT","TITER_WORK","",1],
+ C7_NHH_LE3:["≤3 days: MMR; no quarantine.","NC","NONE","Q2",1],
+ C7_NHH_GT3:[">3 days or no MMR: offer titer; no quarantine.","NC","TITER_OFFER","Q2",1],
+ C8_IMMUNE:["2 MMR or IgG+: immune, no quarantine.","NC","NONE"],
+ C8_1MMR:["1 MMR: consider titers.","WAIT","TITER_THEN"],
+ C8_UNKNOWN:["Unknown: STAT titers.","WAIT","TITER_THEN"],
+ C8_NEG_LE6:["IgG− and ≤6 days: IG; home 28 days.","QH","H28"],
+ C8_NEG_GT6:["IgG− and >6 days: home 21 days.","QH","H21"],
+ C9_LE6:["≤6 days: IG urgently; home 28 days.","QH","H28"],
+ C9_GT6:[">6 days: home 21 days.","QH","H21"]
+};
+const N = {
+ PREG:"Pregnant: MMR not allowed. Tell supervisor. (Cat 8)",
+ IMM:"Severely immunocompromised (Cat 9). Tell supervisor; get the contact’s treating provider.",
+ SHELTER:"Flag it: record shelter or facility name and address; health department staff tell supervisor. If quarantined, may need to relocate.",
+ DAYCARE:"Ask about daycare.",
+ HCW46:"Non-immune healthcare workers are off work days 5 to 21 even with MMR PEP",
+ C7_HCW:"IgG− healthcare worker: off work day 5 to 21, even with MMR",
+ C7_DAYCARE:"Daycare staff, no MMR in 3 days: titers; off work until result.",
+ C7_NEG:"Any IgG− result: home 21 days",
+ TITER:"When the titer result is back, change the documented immunity answer to the result to get the next guidance.",
+ END:"Every call ends with: rash/fever instructions, quarantine end date (if applicable), provider letter and instruction sheet, and check-in calls every 2 to 3 days for anyone at home.",
+ Q1:"Q1: is no action really needed in order for this group to not quarantine?",
+ Q2:"Q2: group or congregate settings (daycare, school, nursing home, jail): avoid them, or stay home and quarantine?",
+ Q3:"Q3: household contacts: stay home, or quarantine apart from the case?",
+ STAR:"★ Procedure that may vary by jurisdiction; additional input needed."
+};
+const STATUS = {NC:"No quarantine",QPEP:"Quarantine only needed if PEP refused",QH:"Quarantine at home",WAIT:"Wait for titers or follow-up",CASE:"Possible case: stop the script"};
+const YN = ["Yes","No"];
+const AGE = ["Under 6 months","6 to 11 months","1 to 18 years","Over 18 years"];
+const IMM = ["2+ documented MMR doses","Positive IgG titer (IgG+)","1 documented MMR dose","Negative IgG titer (IgG-)","No documented doses: known unvaccinated","No documented doses: immunity unknown"];
+const PEP = ["Yes","No","Not decided yet"];
+
+const Q = [
+ {id:"rash",t:"Does the contact have a rash or fever?",o:YN},
+ {id:"preg",t:"Is the contact pregnant?",o:YN},
+ {id:"immc",t:"Does the contact have a weakened immune system (severely immunocompromised)?",o:YN},
+ {id:"shel",t:"Does the contact live or work in a shelter or congregate residential facility?",o:YN},
+ {id:"age",t:"Age group",o:AGE},
+ {id:"b1957",t:"Born before 1957?",o:YN},
+ {id:"imm",t:"Documented immunity",h:"Records or titer only, not verbal report",o:IMM},
+ {id:"house",t:"Household contact of the case?",o:YN},
+ {id:"hcw",t:"Healthcare worker?",o:YN},
+ {id:"daycare",t:"Daycare or childcare staff?",o:YN},
+ {id:"pep",t:"",o:PEP}
+];
+
+let S = {};
+const $ = i => document.getElementById(i);
+const pd = s => { if(!s) return null; const [y,m,d]=s.split("-").map(Number); return new Date(y,m-1,d); };
+const add = (d,n) => new Date(d.getFullYear(),d.getMonth(),d.getDate()+n);
+const fmt = d => d.toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric",year:"numeric"});
+const today = () => { const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); };
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function compute(){
+ const r = {};
+ const callD = pd(S.dCall)||today(), first = pd(S.dFirst), last = pd(S.dLast)||first;
+ r.first=first; r.last=last;
+ if(first){
+  r.days = Math.round((callD-first)/864e5);
+  if(r.days<0) r.dateErr="First exposure is after the call date. Check the dates.";
+  else if(pd(S.dLast) && pd(S.dLast)<first) r.dateErr="Last exposure is before first exposure. Check the dates.";
+  if(!r.dateErr) r.win = r.days<=3?"LE3":r.days<=6?"4TO6":"GT6";
+  r.d21=fmt(add(last,21)); r.d28=fmt(add(last,28)); r.w5=fmt(add(first,5));
+ }
+ const v = {};
+ const show = {rash:true};
+ show.preg = S.rash==="No";
+ show.immc = show.preg && S.preg==="No";
+ show.shel = show.immc && S.immc==="No";
+ r.isCase = S.rash==="Yes";
+ r.isPreg = show.preg && S.preg==="Yes";
+ r.isImmc = show.immc && S.immc==="Yes";
+ r.isShel = show.shel && S.shel==="Yes";
+ show.age = show.shel && !!S.shel;
+ show.b1957 = show.age && S.age==="Over 18 years";
+ show.imm = r.isPreg || (show.age && (S.age==="6 to 11 months"||S.age==="1 to 18 years")) || (show.b1957 && S.b1957==="No");
+ const g = k => show[k] ? (S[k]||"") : "";
+ const age=g("age"), imm=g("imm");
+ let cat="";
+ if(show.age && age){
+  if(age==="Under 6 months") cat="2";
+  else if(age==="Over 18 years" && g("b1957")==="Yes") cat="1";
+  else if(age==="Over 18 years" && !g("b1957")) cat="";
+  else if(!imm) cat="";
+  else if(imm===IMM[0]||imm===IMM[1]) cat="1";
+  else if(imm===IMM[2]) cat="5";
+  else if(age==="6 to 11 months") cat="3";
+  else if(imm===IMM[3]||imm===IMM[4]) cat="4";
+  else if(age==="1 to 18 years") cat="6";
+  else cat="7";
+ }
+ r.cat=cat;
+ show.house = cat==="7";
+ show.hcw = (cat==="4"||cat==="6") || (cat==="7" && !!S.house);
+ show.daycare = cat==="7" && !!S.hcw;
+ const house=g("house"), hcw=g("hcw"), daycare=g("daycare"), w=r.win;
+ let pt="";
+ if(cat==="2" && (w==="LE3"||w==="4TO6")) pt="IG";
+ else if(cat==="3" && w==="LE3") pt="MMR";
+ else if(cat==="3" && w==="4TO6") pt="IG";
+ else if((cat==="4"||cat==="6") && w==="LE3") pt="MMR";
+ else if(cat==="7" && w==="LE3" && house && hcw==="No") pt="MMR";
+ r.pepType=pt; show.pep = !!pt;
+ const pep=g("pep");
+ r.show=show; r.hcw=hcw;
+ // outcome
+ let id="";
+ if(r.isCase) id="STOP_CASE";
+ else if(r.isPreg){
+  if(!imm) id="";
+  else if(imm===IMM[0]||imm===IMM[1]) id="C8_IMMUNE";
+  else if(imm===IMM[2]) id="C8_1MMR";
+  else if(imm===IMM[3]) id = w ? "C8_NEG_"+(r.days<=6?"LE6":"GT6") : "";
+  else id="C8_UNKNOWN";
+ } else if(r.isImmc) id = w ? "C9_"+(r.days<=6?"LE6":"GT6") : "";
+ else if(cat==="1") id="C1_ANY";
+ else if(cat && w){
+  if(cat==="2") id="C2_"+(w==="GT6"?"GT6":"LE6");
+  else if(cat==="3") id="C3_"+w;
+  else if(cat==="4"||cat==="6") id="C46_"+(w==="LE3"?"LE3":"GT3");
+  else if(cat==="5") id="C5_"+(w==="LE3"?(age==="6 to 11 months"?"LE3_INF":"LE3"):(age==="6 to 11 months"?"GT3_INF":age==="1 to 18 years"?"GT3_CHILD":"GT3_ADULT"));
+  else if(cat==="7" && house && hcw) id="C7_"+(house==="Yes"?"HH_":"NHH_")+(hcw==="Yes"?"HCW_"+(w==="LE3"?"LE3":"GT3"):(w==="LE3"&&pep!=="No"?"LE3":"GT3"));
+ }
+ r.id=id;
+ if(!id) return r;
+ const [text,base,rule,oq,star]=G[id];
+ r.text=text; r.rule=rule;
+ r.status = rule==="PEP_MMR"&&pep==="Yes"?"NC":rule==="PEP_MMR"&&pep==="No"?"QH":base;
+ const H21=`Stay home through ${r.d21} (21 days after last exposure).`, H28=`Stay home through ${r.d28} (28 days after last exposure, because IG extends it).`;
+ const lc=s=>s.charAt(0).toLowerCase()+s.slice(1);
+ r.quar = {
+  NONE:"No quarantine needed.", H21, H28,
+  PEP_MMR: pep==="Yes"?"No quarantine (MMR given today).":pep==="No"?H21:"No quarantine if MMR is given today. If refused: "+lc(H21),
+  PEP_IG: pep==="Yes"?H28:pep==="No"?H21:"If IG is given: "+lc(H28)+" If not: "+lc(H21),
+  TITER_THEN:"No quarantine while titers are drawn.",
+  TITER_HOME:"Stay home until the titer result."+(cat==="7"?` If IgG−: stay home through ${r.d21}.`:""),
+  TITER_WORK:"Off work until the titer result.",
+  TITER_OFFER:"No quarantine. Offer a titer.",
+  CASE:"Not applicable: possible case. Follow health department and supervisor direction."
+ }[rule];
+ const wd=` (for this contact: ${r.w5} through ${r.d21}).`, work=[];
+ if((cat==="4"||cat==="6") && hcw==="Yes") work.push(N.HCW46+wd);
+ else if(cat==="7" && hcw==="Yes") work.push(N.C7_HCW+wd+(rule==="TITER_WORK"?" Off work until the titer result.":""));
+ if(cat==="7" && daycare==="Yes" && (w!=="LE3"||pep==="No")) work.push(N.C7_DAYCARE);
+ r.work = work.length?work.join("\n"):"No work restriction from this tool.";
+ const also=[];
+ if(r.isPreg) also.push(N.PREG);
+ if(r.isImmc) also.push(N.IMM);
+ if(r.isShel) also.push(N.SHELTER);
+ if(cat==="2"||cat==="3") also.push(N.DAYCARE);
+ if(cat==="7") also.push(`${N.C7_NEG} (through ${r.d21}).`);
+ if(rule.startsWith("TITER")&&rule!=="TITER_OFFER") also.push(N.TITER);
+ r.also = also.length?also.map(a=>"• "+a).join("\n"):"Nothing else.";
+ const ny=[]; if(oq) ny.push(N[oq]); if(star) ny.push(N.STAR);
+ r.nyc = ny.length?ny.join("\n"):"None for this result.";
+ return r;
+}
+
+function catText(r){
+ if(r.isCase) return "Possible case (rash or fever)";
+ if(r.isPreg) return "Cat 8: Pregnant (high-risk)";
+ if(r.isImmc) return "Cat 9: Severely immunocompromised (high-risk)";
+ return {"1":"Cat 1: Immune","2":"Cat 2: Not immune, under 6 months","3":"Cat 3: Not immune, 6 to 11 months","4":"Cat 4: Not immune, 1 year and up","5":"Cat 5: 1 documented MMR, over 6 months","6":"Cat 6: Age 1–18, unknown immunity (treat as Cat 4)","7":"Cat 7: Adult over 18, unknown immunity"}[r.cat]||"Answer the questions";
+}
+function daysText(r){
+ if(!r.first) return "Enter the date of first exposure";
+ if(r.dateErr) return r.dateErr;
+ return `${r.days} day${r.days===1?"":"s"} since first exposure: `+(r.win==="LE3"?"within 3 days (MMR window)":r.win==="4TO6"?"4 to 6 days (IG window)":"more than 6 days (past PEP window)");
+}
+
+let last={};
+function render(){
+ let r = compute();
+ // clear answers to questions that are now skipped, then recompute
+ let changed=false;
+ for(const q of Q) if(!r.show[q.id] && S[q.id]){ delete S[q.id]; changed=true; }
+ if(changed) r=compute();
+ last=r;
+ const vis = Q.filter(q=>r.show[q.id]);
+ let html="", n=0, stop=false;
+ for(const q of vis){
+  if(stop) break;
+  n++;
+  const ans=S[q.id], isNext=!ans;
+  const t = q.id==="pep" ? (r.pepType==="MMR"?"Will the contact get MMR today?":"Will the contact get IG (immune globulin)?") : q.t;
+  html += `<li class="q ${ans?"done":"next"}" id="q-${q.id}"><div class="lab"><span class="n">${n}</span><span>${esc(t)}</span></div>${q.h?`<div class="hint">${esc(q.h)}</div>`:""}<div class="opts" role="group" aria-label="${esc(t)}">`+
+   q.o.map(o=>`<button type="button" class="opt" data-q="${q.id}" data-v="${esc(o)}" aria-pressed="${ans===o}">${esc(o)}</button>`).join("")+`</div></li>`;
+  if(isNext) stop=true;
+  if(q.id==="rash"&&ans==="Yes") stop=true;
+ }
+ $("qs").innerHTML=html;
+ const hr = r.isPreg||r.isImmc;
+ let out = `<div class="dnote">Draft result: for testing only, not official guidance</div><div class="top${hr?" hr":""}"><div class="k">Category</div><div class="cat">${esc(catText(r))}</div><div class="days${r.dateErr?" err":""}">${esc(daysText(r))}</div></div>`;
+ if(!r.id){
+  out += `<div class="wait">${r.first||r.isCase?"Answer the highlighted question to see the guidance.":"Enter the date of first exposure and answer the highlighted question to see the guidance."}</div>`;
+ } else {
+  out += `<div class="status" data-s="${r.status}">${esc(STATUS[r.status])}<span class="todo">${esc(r.text)}</span></div>`;
+  if(r.id!=="STOP_CASE"){
+   out += `<dl><dt>Quarantine</dt><dd>${esc(r.quar)}</dd><dt>Work</dt><dd>${esc(r.work)}</dd><dt>Also do</dt><dd>${esc(r.also)}</dd><dt>Pending input</dt><dd class="${r.nyc!=="None for this result."?"nyc":""}">${esc(r.nyc)}</dd></dl>`;
+   out += `<div class="end">${esc(N.END)}</div>`;
+  } else out += `<dl><dt>Quarantine</dt><dd>${esc(r.quar)}</dd></dl>`;
+  out += `<div class="copy"><button class="btn primary" id="copy" type="button">Copy guidance</button> <span id="copied" role="status"></span></div>`;
+ }
+ $("res").innerHTML=out;
+ for(const k of ["dCall","dFirst","dLast"]) if($(k).value!==(S[k]||"")) $(k).value=S[k]||"";
+ window.claude?.hot?.snapshot?.(()=>S);
+}
+
+document.addEventListener("click",e=>{
+ const b=e.target.closest(".opt");
+ if(b){ const q=b.dataset.q, v=b.dataset.v; S[q] = S[q]===v ? undefined : v; if(!S[q]) delete S[q]; render();
+  const nx=document.querySelector(".q.next"); if(nx && nx.getBoundingClientRect().bottom>innerHeight) nx.scrollIntoView({block:"nearest",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); return; }
+ if(e.target.id==="reset"){ S={}; render(); $("dFirst").focus(); return; }
+ if(e.target.id==="copy"){
+  const r=last, lines=["DRAFT, NOT OFFICIAL GUIDANCE (test version)",catText(r),daysText(r),"Status: "+STATUS[r.status],"What to do: "+r.text];
+  if(r.id!=="STOP_CASE") lines.push("Quarantine: "+r.quar,"Work: "+r.work,"Also do:\n"+r.also,"Pending input: "+r.nyc,N.END); else lines.push("Quarantine: "+r.quar);
+  navigator.clipboard.writeText(lines.join("\n")).then(()=>$("copied").textContent="Copied",()=>$("copied").textContent="Copy not available here");
+ }
+});
+for(const k of ["dCall","dFirst","dLast"]) $(k).addEventListener("input",e=>{ S[k]=e.target.value; if(!S[k]) delete S[k]; render(); });
+
+const start = d => { S = (d && typeof d==="object") ? d : {}; render(); };
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start({});
+}
+</script>
+</body>
+</html>
